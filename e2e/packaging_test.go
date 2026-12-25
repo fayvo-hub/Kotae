@@ -39,7 +39,14 @@ func TestPackagedBuildLoadsEmbeddedFrontend(t *testing.T) {
 	}
 
 	// 打包版是 production 构建：没有 MYGO_DEV_URL 也该能起来。
-	sock := filepath.Join(t.TempDir(), "packaged.sock")
+	// Windows 上 AF_UNIX 路径有长度上限，t.TempDir() 带整段用例名会 bind 失败，
+	// 单独给 socket 开一个短命名的临时目录。
+	sockDir, err := os.MkdirTemp("", "kpkg")
+	if err != nil {
+		t.Fatalf("创建 socket 临时目录失败：%v", err)
+	}
+	defer os.RemoveAll(sockDir)
+	sock := filepath.Join(sockDir, "p.sock")
 	app := exec.Command(exe)
 	app.Env = append(os.Environ(),
 		"MYGO_AUTOMATION="+sock,
