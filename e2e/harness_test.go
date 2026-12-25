@@ -189,8 +189,9 @@ func (hb *harness) launch() error {
 	if err := hb.waitWindow(60 * time.Second); err != nil {
 		return err
 	}
-	// 页面脚本就绪：首屏画完了才算可用。
-	if err := hb.client.WaitFor(hb.win, 60*time.Second, "首屏渲染", `!!document.querySelector('.topbar .brand-name')`); err != nil {
+	// 页面脚本就绪：首屏画完（load() 读完工作区，render() 跑过一轮）才算可用。
+	// envName 由 render() 的第一个渲染步骤写上，侧边栏收起时也在，不依赖集合树。
+	if err := hb.client.WaitFor(hb.win, 60*time.Second, "首屏渲染", `!!document.querySelector('.topbar .brand-name') && document.documentElement.dataset.envName !== undefined`); err != nil {
 		return err
 	}
 	// 收集页面错误，最后一个用例统一检查。

@@ -1406,6 +1406,14 @@ kbd {
   background: var(--surface);
 }
 
+/* 请求区在左、响应区在右，两栏并排吃满标签页下方的空间。 */
+.main-body {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
 .splitter-v {
   flex: 0 0 5px;
   cursor: col-resize;
@@ -1426,36 +1434,31 @@ kbd {
   background: var(--accent-soft);
 }
 
-.splitter-h {
+/* 请求区与响应区之间的分隔条：同一行内的竖向分割，靠两侧 1px 线分界。 */
+.splitter-response {
   flex: 0 0 5px;
-  cursor: row-resize;
+  cursor: col-resize;
   background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   position: relative;
   z-index: 5;
 }
 
-.splitter-h::after {
+.splitter-response::after {
   content: "";
   position: absolute;
-  inset: 1px 0;
+  inset: 0 1px;
   transition: background var(--speed);
 }
 
-.splitter-h:hover::after {
+.splitter-response:hover::after {
   background: var(--accent-soft);
 }
 
 body.resizing-col,
 body.resizing-col * {
   cursor: col-resize !important;
-  user-select: none !important;
-}
-
-body.resizing-row,
-body.resizing-row * {
-  cursor: row-resize !important;
   user-select: none !important;
 }
 
@@ -2025,6 +2028,7 @@ body.resizing-row * {
 
 .request-host {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   display: flex;
 }
@@ -2329,6 +2333,7 @@ body.resizing-row * {
 .subtabs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 0 12px;
   flex: 1 1 auto;
@@ -3749,9 +3754,12 @@ textarea.kv-value {
    响应区
    ========================================================================== */
 
+/* 响应区右移后留给请求区至少 360px：窗口变窄时先压缩响应区，不把请求区挤成一条缝。 */
 .response-host {
   flex: 0 0 auto;
   display: flex;
+  min-width: 0;
+  max-width: calc(100% - 360px);
   min-height: 0;
   overflow: hidden;
 }
@@ -3937,6 +3945,7 @@ textarea.kv-value {
 /* 响应区页签行：固定条，各页签正文都在它下面，内容再多也不挪它。 */
 .response-subtabs {
   flex: 0 0 auto;
+  flex-wrap: wrap;
   min-height: 31px;
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
@@ -3955,10 +3964,14 @@ textarea.kv-value {
   color: var(--bad);
 }
 
+/* 响应区变窄后页签与工具条放不下同一行：工具条整块折到第二行并靠右。 */
 .response-tools {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
+  padding: 3px 0;
 }
 
 .response-tools .search-input {

@@ -30,7 +30,7 @@ import { methodTone } from "./util";
 import { closeContextMenu, openContextMenu } from "./ui/menu";
 import { comboOf, isCapturing } from "./shortcuts";
 import {
-  DEFAULT_RESPONSE_HEIGHT,
+  DEFAULT_RESPONSE_WIDTH,
   DEFAULT_SIDEBAR_WIDTH,
   abortSend,
   activeTab,
@@ -130,8 +130,14 @@ function buildShell(): void {
 
   const mainCol = el("div", { class: "main-col" });
   const splitV = el("div", { class: "splitter-v", attr: { role: "separator", "aria-label": "调整侧边栏宽度" } });
-  const splitH = el("div", { class: "splitter-h", attr: { role: "separator", "aria-label": "调整响应区高度" } });
-  mainCol.append(tabstrip, requestHost, splitH, responseHost);
+  // 响应区在请求区右侧：两块并排放在 main-body 里，中间是可拖拽的分隔条。
+  const mainBody = el("div", { class: "main-body" });
+  const splitResponse = el("div", {
+    class: "splitter-v splitter-response",
+    attr: { role: "separator", "aria-label": "调整响应区宽度" },
+  });
+  mainBody.append(requestHost, splitResponse, responseHost);
+  mainCol.append(tabstrip, mainBody);
 
   const workspace = el("div", { class: "workspace" });
   workspace.append(sidebarHost, splitV, mainCol);
@@ -139,7 +145,7 @@ function buildShell(): void {
   app.append(topbar, workspace, statusbar);
 
   bindSidebarSplit(splitV);
-  bindResponseSplit(splitH);
+  bindResponseSplit(splitResponse);
 
   // 标签页横向滚轮（元素常驻，只绑一次）
   tabstrip.addEventListener(
@@ -194,29 +200,39 @@ function bindSidebarSplit(handle: HTMLElement): void {
 }
 
 function bindResponseSplit(handle: HTMLElement): void {
+  // 响应区宽度的上限：主区变窄时按可用宽度收住，留给请求区至少 360px（与 CSS 的 max-width 一致）。
+  const maxWidth = (): number => {
+    const body = responseHost.parentElement;
+    return Math.max(320, Math.min(900, (body ? body.clientWidth : DEFAULT_RESPONSE_WIDTH) - 360));
+  };
   handle.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
-    const startY = ev.clientY;
-    const startHeight = state.responseHeight;
-    handle.setPointerCapture(ev.pointerId);
-    document.body.classList.add("resizing-row");
+    const startX = ev.clientX;
+    const startWidth = state.responseWidth;
+    // 捕获押针失败不影响拖拽（合成 pointerdown 没有真实押针）。
+    try {
+      handle.setPointerCapture(ev.pointerId);
+    } catch {
+      /* ignore */
+    }
+    document.body.classList.add("resizing-col");
     const move = (e: PointerEvent): void => {
-      state.responseHeight = Math.max(140, Math.min(window.innerHeight - 260, startHeight - (e.clientY - startY)));
-      responseHost.style.height = `${state.responseHeight}px`;
+      state.responseWidth = Math.max(320, Math.min(maxWidth(), startWidth - (e.clientX - startX)));
+      responseHost.style.width = `${state.responseWidth}px`;
     };
     const up = (): void => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", up);
-      document.body.classList.remove("resizing-row");
+      document.body.classList.remove("resizing-col");
       persist();
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
   });
-  // 双击复位响应区高度：默认值在 store 里定义，两边不要各写一份。
+  // 双击复位响应区宽度：默认值在 store 里定义，两边不要各写一份。
   handle.addEventListener("dblclick", () => {
-    state.responseHeight = DEFAULT_RESPONSE_HEIGHT;
-    responseHost.style.height = `${state.responseHeight}px`;
+    state.responseWidth = DEFAULT_RESPONSE_WIDTH;
+    responseHost.style.width = `${state.responseWidth}px`;
     persist();
   });
 }
@@ -596,7 +612,7 @@ let lastResponseSig = "";
 
 function renderResponse(): void {
   const tab = activeTab();
-  responseHost.style.height = `${state.responseHeight}px`;
+  responseHost.style.width = `${state.responseWidth}px`;
   const sig = tab
     ? [
         tab.id,

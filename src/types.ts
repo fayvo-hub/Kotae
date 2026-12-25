@@ -424,7 +424,7 @@ export interface PersistedWorkspace {
   activeTabId: string | null;
   theme: ThemeMode;
   sidebarWidth: number;
-  responseHeight: number;
+  responseWidth: number;
   sidebarTab: "collections" | "history";
   /** 侧边栏是否收起，落库后重启能保持用户的布局。 */
   sidebarCollapsed: boolean;
