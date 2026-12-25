@@ -30,8 +30,10 @@ import { methodTone } from "./util";
 import { closeContextMenu, openContextMenu } from "./ui/menu";
 import { comboOf, isCapturing } from "./shortcuts";
 import {
-  DEFAULT_RESPONSE_WIDTH,
+  DEFAULT_RESPONSE_RATIO,
   DEFAULT_SIDEBAR_WIDTH,
+  RESPONSE_RATIO_MAX,
+  RESPONSE_RATIO_MIN,
   abortSend,
   activeTab,
   closeAllTabs,
@@ -200,15 +202,17 @@ function bindSidebarSplit(handle: HTMLElement): void {
 }
 
 function bindResponseSplit(handle: HTMLElement): void {
-  // 响应区宽度的上限：主区变窄时按可用宽度收住，留给请求区至少 360px（与 CSS 的 max-width 一致）。
-  const maxWidth = (): number => {
-    const body = responseHost.parentElement;
-    return Math.max(320, Math.min(900, (body ? body.clientWidth : DEFAULT_RESPONSE_WIDTH) - 360));
+  // 响应区存的是比例，窗口缩放时两栏一起伸缩；拖拽时再按像素把两头收住：
+  // 响应区不小于 240px、不大于 900px，请求区至少留 360px（与 CSS 的 max-width 一致）。
+  const ratioBounds = (bodyWidth: number): [number, number] => {
+    const min = Math.min(RESPONSE_RATIO_MAX, Math.max(RESPONSE_RATIO_MIN, 240 / bodyWidth));
+    const max = Math.max(min, Math.min(RESPONSE_RATIO_MAX, (bodyWidth - 365) / bodyWidth));
+    return [min, max];
   };
   handle.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     const startX = ev.clientX;
-    const startWidth = state.responseWidth;
+    const startWidth = responseHost.getBoundingClientRect().width;
     // 捕获押针失败不影响拖拽（合成 pointerdown 没有真实押针）。
     try {
       handle.setPointerCapture(ev.pointerId);
@@ -217,8 +221,12 @@ function bindResponseSplit(handle: HTMLElement): void {
     }
     document.body.classList.add("resizing-col");
     const move = (e: PointerEvent): void => {
-      state.responseWidth = Math.max(320, Math.min(maxWidth(), startWidth - (e.clientX - startX)));
-      responseHost.style.width = `${state.responseWidth}px`;
+      const bodyWidth = responseHost.parentElement?.clientWidth ?? 0;
+      if (bodyWidth <= 0) return;
+      const [min, max] = ratioBounds(bodyWidth);
+      const want = (startWidth - (e.clientX - startX)) / bodyWidth;
+      state.responseRatio = Math.max(min, Math.min(max, want));
+      responseHost.style.width = `${state.responseRatio * 100}%`;
     };
     const up = (): void => {
       handle.removeEventListener("pointermove", move);
@@ -231,8 +239,8 @@ function bindResponseSplit(handle: HTMLElement): void {
   });
   // 双击复位响应区宽度：默认值在 store 里定义，两边不要各写一份。
   handle.addEventListener("dblclick", () => {
-    state.responseWidth = DEFAULT_RESPONSE_WIDTH;
-    responseHost.style.width = `${state.responseWidth}px`;
+    state.responseRatio = DEFAULT_RESPONSE_RATIO;
+    responseHost.style.width = `${state.responseRatio * 100}%`;
     persist();
   });
 }
@@ -612,7 +620,7 @@ let lastResponseSig = "";
 
 function renderResponse(): void {
   const tab = activeTab();
-  responseHost.style.width = `${state.responseWidth}px`;
+  responseHost.style.width = `${state.responseRatio * 100}%`;
   const sig = tab
     ? [
         tab.id,

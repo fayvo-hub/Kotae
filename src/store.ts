@@ -86,7 +86,7 @@ export interface State {
   activeTabId: string | null;
   theme: ThemeMode;
   sidebarWidth: number;
-  responseWidth: number;
+  responseRatio: number;
   sidebarTab: "collections" | "history";
   onboardingDone: boolean;
   /** 关闭窗口时最小化到托盘。由桌面外壳启动时读取，用户在托盘菜单里修改。 */
@@ -138,7 +138,10 @@ const STORAGE_VERSION = 1;
 
 // 分栏默认尺寸：双击分隔条复位到这里，默认状态与读回兜底共用同一份数字。
 export const DEFAULT_SIDEBAR_WIDTH = 288;
-export const DEFAULT_RESPONSE_WIDTH = 460;
+// 响应区宽度存的是占主区（请求区 + 分隔条 + 响应区）的比例：默认左右各半。
+export const DEFAULT_RESPONSE_RATIO = 0.5;
+export const RESPONSE_RATIO_MIN = 0.15;
+export const RESPONSE_RATIO_MAX = 0.85;
 // 界面缩放与代码字号的可选范围：设置页的滑杆、快捷键、读回兜底共用同一份边界。
 export const ZOOM_MIN = 0.7;
 export const ZOOM_MAX = 2;
@@ -161,7 +164,7 @@ function blankState(): State {
     activeTabId: null,
     theme: "auto",
     sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
-    responseWidth: DEFAULT_RESPONSE_WIDTH,
+    responseRatio: DEFAULT_RESPONSE_RATIO,
     sidebarTab: "collections",
     onboardingDone: false,
     closeToTray: true,
@@ -235,7 +238,7 @@ function snapshot(): PersistedWorkspace {
     activeTabId: state.activeTabId,
     theme: state.theme,
     sidebarWidth: state.sidebarWidth,
-    responseWidth: state.responseWidth,
+    responseRatio: state.responseRatio,
     sidebarTab: state.sidebarTab,
     sidebarCollapsed: state.sidebarCollapsed,
     onboardingDone: state.onboardingDone,
@@ -308,7 +311,7 @@ function applyPersisted(p: Partial<PersistedWorkspace>): void {
   state.theme = p.theme === "dark" || p.theme === "light" ? p.theme : "auto";
   // 上下限与拖拽时一致：拖到边缘再重启，尺寸不该被悄悄改掉。
   state.sidebarWidth = clamp(p.sidebarWidth ?? DEFAULT_SIDEBAR_WIDTH, 208, 520);
-  state.responseWidth = clamp(p.responseWidth ?? DEFAULT_RESPONSE_WIDTH, 320, 900);
+  state.responseRatio = clamp(p.responseRatio ?? DEFAULT_RESPONSE_RATIO, RESPONSE_RATIO_MIN, RESPONSE_RATIO_MAX);
   state.sidebarTab = p.sidebarTab === "history" ? "history" : "collections";
   state.sidebarCollapsed = p.sidebarCollapsed === true;
   state.onboardingDone = p.onboardingDone === true;

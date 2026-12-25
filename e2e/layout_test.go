@@ -73,18 +73,16 @@ func TestResponsePanelOnRight(t *testing.T) {
 		t.Fatalf("标签页行应在两栏上方：tabs.bottom=%.1f req.top=%.1f res.top=%.1f",
 			tabs.Bottom, req.Top, res.Top)
 	}
-	if res.Width < 320 || res.Width > 900 {
-		t.Fatalf("响应区宽度超出钳制范围 320–900：%.1f", res.Width)
-	}
-	if math.Abs(res.Width-460) > 1 {
-		t.Fatalf("响应区默认宽度应为 460px，实际 %.1f", res.Width)
+	// 默认左右各半：宽度存的是比例 0.5，两栏只差中间那条 5px 分隔条。
+	if math.Abs(res.Width-req.Width) > 8 {
+		t.Fatalf("默认应左右各半：request.width=%.1f，response.width=%.1f", req.Width, res.Width)
 	}
 	if req.Width < 320 {
 		t.Fatalf("请求区在响应区左侧应保有可编辑宽度：%.1f", req.Width)
 	}
 }
 
-// 响应区宽度可拖拽：往左拖变宽、双击分隔条复位到 460px。
+// 响应区宽度可拖拽：往左拖变宽、双击分隔条复位到左右各半。
 func TestResponsePanelDragResize(t *testing.T) {
 	h.openRequest(t, "GET 查询参数")
 
@@ -97,6 +95,7 @@ func TestResponsePanelDragResize(t *testing.T) {
 		}
 		return w
 	}
+	before := width()
 
 	// 把分隔条往左拖 120px：响应区变宽 120px。
 	h.eval(t, `(() => {
@@ -107,16 +106,16 @@ func TestResponsePanelDragResize(t *testing.T) {
 		handle.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, clientX: x - 120 }));
 		return true;
 	})()`, nil)
-	if w := width(); math.Abs(w-580) > 2 {
-		t.Fatalf("往左拖 120px 后响应区应宽 580px，实际 %.1f", w)
+	if w := width(); math.Abs(w-(before+120)) > 3 {
+		t.Fatalf("往左拖 120px 后响应区应宽 %.1fpx，实际 %.1f", before+120, w)
 	}
 
-	// 双击分隔条复位到默认宽度。
+	// 双击分隔条复位到左右各半。
 	h.eval(t, `(() => {
 		document.querySelector('.splitter-response').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 		return true;
 	})()`, nil)
-	if w := width(); math.Abs(w-460) > 2 {
-		t.Fatalf("双击分隔条后响应区应回到 460px，实际 %.1f", w)
+	if w := width(); math.Abs(w-before) > 3 {
+		t.Fatalf("双击分隔条后响应区应回到 %.1fpx，实际 %.1f", before, w)
 	}
 }

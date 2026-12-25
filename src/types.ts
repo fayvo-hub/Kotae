@@ -424,7 +424,8 @@ export interface PersistedWorkspace {
   activeTabId: string | null;
   theme: ThemeMode;
   sidebarWidth: number;
-  responseWidth: number;
+  /** 响应区占主区宽度的比例（0–1），默认 0.5 即左右各半；窗口缩放时两栏按比例一起伸缩。 */
+  responseRatio: number;
   sidebarTab: "collections" | "history";
   /** 侧边栏是否收起，落库后重启能保持用户的布局。 */
   sidebarCollapsed: boolean;
